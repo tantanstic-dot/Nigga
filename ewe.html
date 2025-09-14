@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feed Shero!</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* A simple custom style for the drop zone highlight */
+        .drag-over {
+            border-style: dashed !important;
+            border-color: #34d399 !important; /* A nice green color */
+            transform: scale(1.02);
+        }
+        /* Custom font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Prevent scrolling on mobile during drag */
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-sky-100 flex flex-col items-center justify-center min-h-screen p-4 transition-colors duration-500">
+
+    <!-- Game Container -->
+    <div id="game-container" class="bg-white rounded-2xl shadow-xl p-6 md:p-10 w-full max-w-4xl text-center">
+
+        <!-- Header -->
+        <div id="header">
+            <h1 class="text-3xl md:text-5xl font-bold text-slate-800">Shero is Hungry!</h1>
+            <p id="instruction" class="text-slate-600 mt-2 text-lg">Drag the food to Shero's bowl to feed him.</p>
+        </div>
+
+        <!-- Main Game Area -->
+        <div class="mt-8 flex flex-col md:flex-row items-center justify-around gap-8 min-h-[400px]">
+            
+            <!-- Shero Image (The Drop Target) -->
+            <div id="shero-container" class="transition-transform duration-300">
+                <img src="https://placehold.co/400x400/F0F0F0/333?text=Crying+Shero" id="shero-image" class="rounded-xl border-4 border-transparent shadow-md max-w-xs w-full md:max-w-sm" alt="A crying dog named Shero" onerror="this.onerror=null;this.src='https://placehold.co/400x400/F0F0F0/333?text=Image+Not+Found';">
+            </div>
+
+            <!-- Dog Food Image (The Draggable Item) -->
+            <div id="food-container" class="cursor-grab transition-transform duration-200 active:cursor-grabbing active:scale-110">
+                <img src="https://placehold.co/200x200/FFFFFF/333?text=Dog+Food" id="dog-food" draggable="true" class="w-40 md:w-48" alt="A can of dog food" onerror="this.onerror=null;this.src='https://placehold.co/200x200/FFFFFF/333?text=Image+Not+Found';">
+            </div>
+        </div>
+
+        <!-- Buttons Container -->
+        <div class="mt-6">
+            <button id="next-button" class="hidden bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg text-xl shadow-lg hover:bg-emerald-600 transition-all transform hover:scale-105">
+                Next
+            </button>
+            <button id="finish-button" class="hidden bg-blue-500 text-white font-bold py-3 px-8 rounded-lg text-xl shadow-lg hover:bg-blue-600 transition-all transform hover:scale-105">
+                Finish
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Final GIF Sequence Container -->
+    <div id="final-sequence-container" class="hidden fixed inset-0 bg-black flex items-center justify-center z-50">
+        <img id="final-gif" src="" alt="Final Sequence" class="max-w-full max-h-full rounded-lg">
+    </div>
+
+
+    <script>
+        // --- Get references to our HTML elements ---
+        const gameContainer = document.getElementById('game-container');
+        const sheroContainer = document.getElementById('shero-container');
+        const sheroImage = document.getElementById('shero-image');
+        const dogFood = document.getElementById('dog-food');
+        const nextButton = document.getElementById('next-button');
+        const header = document.getElementById('header');
+        const instruction = document.getElementById('instruction');
+        const finishButton = document.getElementById('finish-button');
+        const finalSequenceContainer = document.getElementById('final-sequence-container');
+        const finalGif = document.getElementById('final-gif');
+
+        // --- Image Sources ---
+        // Using placeholder images initially and replacing them with your actual file names.
+        // This helps prevent broken images if the files aren't available immediately.
+        const sheroCrySrc = 'Shero cry.jpg';
+        const dogFoodSrc = 'Dog_Food-removebg-preview.png';
+        const sheroEatGifSrc = 'Sherooooooooooooooo.gif';
+        const sheroFullSrc = 'Shero full (1).jpg';
+        const thankYouGifSrc = 'T H A N K U.gif';
+        const finalSequenceGifSrc = 'Untitled video - Made with Clipchamp.gif';
+
+        // Set initial images
+        sheroImage.src = sheroCrySrc;
+        dogFood.src = dogFoodSrc;
+
+        // --- Reusable Drop Logic ---
+        function handleSuccessfulDrop() {
+            sheroImage.src = sheroEatGifSrc + '?t=' + new Date().getTime();
+            sheroImage.classList.remove('drag-over');
+            
+            dogFood.style.transition = 'opacity 0.5s';
+            dogFood.style.opacity = '0';
+            setTimeout(() => dogFood.classList.add('hidden'), 500);
+
+            instruction.textContent = "Great job! Shero is eating happily.";
+            nextButton.classList.remove('hidden');
+        }
+
+
+        // --- Desktop Drag and Drop Logic ---
+
+        dogFood.addEventListener('dragstart', () => {
+            console.log("Started dragging the food (Desktop)!");
+        });
+
+        sheroContainer.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            sheroImage.classList.add('drag-over');
+        });
+
+        sheroContainer.addEventListener('dragleave', () => {
+            sheroImage.classList.remove('drag-over');
+        });
+
+        sheroContainer.addEventListener('drop', (event) => {
+            event.preventDefault(); 
+            console.log("Dropped food on Shero (Desktop)!");
+            handleSuccessfulDrop();
+        });
+
+
+        // --- Mobile Touch Drag and Drop Logic ---
+
+        let isDragging = false;
+        let offsetX, offsetY;
+        
+        // Helper function to check if two elements are overlapping
+        const isOverlapping = (elem1, elem2) => {
+            const rect1 = elem1.getBoundingClientRect();
+            const rect2 = elem2.getBoundingClientRect();
+            return !(
+                rect1.right < rect2.left ||
+                rect1.left > rect2.right ||
+                rect1.bottom < rect2.top ||
+                rect1.top > rect2.bottom
+            );
+        };
+
+        dogFood.addEventListener('touchstart', (event) => {
+            // Only handle single-finger touches
+            if (event.touches.length !== 1) return;
+            console.log("Touch started!");
+            
+            isDragging = true;
+            const touch = event.touches[0];
+            const rect = dogFood.getBoundingClientRect();
+            
+            // Calculate the offset of the touch from the element's top-left corner
+            offsetX = touch.clientX - rect.left;
+            offsetY = touch.clientY - rect.top;
+
+            // Apply styles for the dragging state
+            dogFood.style.position = 'fixed';
+            dogFood.style.zIndex = '1000';
+            dogFood.style.transform = 'scale(1.1)'; // Enlarge the food slightly
+            dogFood.style.left = `${touch.clientX - offsetX}px`;
+            dogFood.style.top = `${touch.clientY - offsetY}px`;
+
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (event) => {
+            if (!isDragging || event.touches.length !== 1) return;
+            
+            // Prevent the page from scrolling while dragging
+            event.preventDefault();
+            
+            const touch = event.touches[0];
+            
+            // Update the position of the dog food to follow the finger
+            dogFood.style.left = `${touch.clientX - offsetX}px`;
+            dogFood.style.top = `${touch.clientY - offsetY}px`;
+            
+            // Provide visual feedback when over the drop zone
+            if (isOverlapping(dogFood, sheroContainer)) {
+                sheroImage.classList.add('drag-over');
+            } else {
+                sheroImage.classList.remove('drag-over');
+            }
+        }, { passive: false }); // passive:false is needed for preventDefault()
+
+        document.addEventListener('touchend', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            sheroImage.classList.remove('drag-over'); // Always remove highlight
+            dogFood.style.transform = 'scale(1)'; // Reset size
+
+            if (isOverlapping(dogFood, sheroContainer)) {
+                console.log("Dropped food on Shero (Mobile)!");
+                handleSuccessfulDrop();
+            } else {
+                // If not dropped on the target, snap back to the original position
+                dogFood.style.position = '';
+                dogFood.style.left = '';
+                dogFood.style.top = '';
+                dogFood.style.zIndex = '';
+            }
+        });
+
+
+        // --- Button Click Logic ---
+
+        nextButton.addEventListener('click', () => {
+            sheroImage.src = sheroFullSrc;
+            header.innerHTML = '<h1 class="text-3xl md:text-5xl font-bold text-slate-800">All Done!</h1>';
+            instruction.textContent = "Shero is full and taking a nap. Thanks for helping!";
+            nextButton.classList.add('hidden');
+            finishButton.classList.remove('hidden');
+        });
+
+        finishButton.addEventListener('click', () => {
+            gameContainer.classList.add('hidden');
+            document.body.classList.remove('bg-sky-100');
+            document.body.classList.add('bg-black');
+            finalSequenceContainer.classList.remove('hidden');
+
+            // --- Start the GIF sequence ---
+            setTimeout(() => {
+                finalGif.src = thankYouGifSrc + '?t=' + new Date().getTime();
+            }, 500); // Small delay to allow background transition
+            
+            // After the first GIF, play the second
+            setTimeout(() => {
+                finalGif.src = finalSequenceGifSrc + '?t=' + new Date().getTime();
+                
+                // After the second GIF finishes, redirect
+                setTimeout(() => {
+                    // In a real scenario, you would have this file.
+                    // For now, it will just show a "file not found" error if it doesn't exist.
+                    window.location.href = 'birthday-surprise.html'; 
+                }, 5000); 
+            }, 2500); // Adjusted timing
+        });
+
+    </script>
+</body>
+</html>
